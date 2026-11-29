@@ -2,7 +2,7 @@
 
 ## Versioning
 
-`provider-minio` follows SemVer with `v` prefix, as defined in `VERSION` (`v0.21.3`). Pre-releases may use `-rcN` suffix (e.g. `v0.20.0-rc1`) — pattern from legacy `docs/modules/ROOT/pages/how-tos/create-releases.adoc:15`.
+`provider-minio` follows SemVer with `v` prefix, as defined in `VERSION` (`v0.21.11`). Pre-releases may use `-rcN` suffix (e.g. `v0.20.0-rc1`) — pattern from legacy `docs/modules/ROOT/pages/how-tos/create-releases.adoc:15`.
 
 ## How to Release
 

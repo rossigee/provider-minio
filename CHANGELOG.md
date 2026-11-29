@@ -9,9 +9,9 @@ This file begins at v0.21.4. The published v0.21.3 tag was built from a commit
 predating the v0.21.3 release preparation, so none of that work shipped; everything
 below is therefore released for the first time in v0.21.4.
 
-## [Unreleased]
+## [v0.21.11] - 2026-11-29
 
-### Fixed in Unreleased
+### Fixed in v0.21.11
 
 - ServiceAccount creation and observation no longer fail with Silo's misleading
   `Access Denied. (Authentication failed, check your access credentials)` when the
