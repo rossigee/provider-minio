@@ -42,17 +42,19 @@ func (v *Validator) ValidateCreate(ctx context.Context, serviceAccount *miniov1b
 		}
 	}
 
-	// Validate access key format if specified
+	// Validate access key format if specified. MinIO/Silo requires 3-20
+	// characters for access keys (auth.accessKeyMinLen/accessKeyMaxLen).
 	if serviceAccount.Spec.ForProvider.AccessKey != "" {
-		if len(serviceAccount.Spec.ForProvider.AccessKey) < 3 || len(serviceAccount.Spec.ForProvider.AccessKey) > 128 {
-			return nil, field.Invalid(field.NewPath("spec", "forProvider", "accessKey"), serviceAccount.Spec.ForProvider.AccessKey, "Access key must be between 3 and 128 characters")
+		if len(serviceAccount.Spec.ForProvider.AccessKey) < 3 || len(serviceAccount.Spec.ForProvider.AccessKey) > 20 {
+			return nil, field.Invalid(field.NewPath("spec", "forProvider", "accessKey"), serviceAccount.Spec.ForProvider.AccessKey, "Access key must be between 3 and 20 characters")
 		}
 	}
 
-	// Validate secret key format if specified
+	// Validate secret key format if specified. MinIO/Silo requires 8-40
+	// characters for secret keys (auth.secretKeyMinLen/secretKeyMaxLen).
 	if serviceAccount.Spec.ForProvider.SecretKey != "" {
-		if len(serviceAccount.Spec.ForProvider.SecretKey) < 8 {
-			return nil, field.Invalid(field.NewPath("spec", "forProvider", "secretKey"), "***", "Secret key must be at least 8 characters")
+		if len(serviceAccount.Spec.ForProvider.SecretKey) < 8 || len(serviceAccount.Spec.ForProvider.SecretKey) > 40 {
+			return nil, field.Invalid(field.NewPath("spec", "forProvider", "secretKey"), "***", "Secret key must be between 8 and 40 characters")
 		}
 	}
 

@@ -75,7 +75,27 @@ func TestValidator_ValidateCreate(t *testing.T) {
 				},
 			},
 			expectedError: true,
-			errorContains: "Access key must be between 3 and 128 characters",
+			errorContains: "Access key must be between 3 and 20 characters",
+		},
+		{
+			name: "Invalid access key - too long",
+			serviceAccount: &miniov1beta1.ServiceAccount{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "test-serviceaccount",
+				},
+				Spec: miniov1beta1.ServiceAccountSpec{
+					ManagedResourceSpec: xpv1.ManagedResourceSpec{
+						ProviderConfigReference: &xpv1.ProviderConfigReference{
+							Name: "test-provider-config",
+						},
+					},
+					ForProvider: miniov1beta1.ServiceAccountParameters{
+						AccessKey: "this-access-key-is-far-too-long-for-silo",
+					},
+				},
+			},
+			expectedError: true,
+			errorContains: "Access key must be between 3 and 20 characters",
 		},
 		{
 			name: "Invalid secret key - too short",
@@ -95,7 +115,27 @@ func TestValidator_ValidateCreate(t *testing.T) {
 				},
 			},
 			expectedError: true,
-			errorContains: "Secret key must be at least 8 characters",
+			errorContains: "Secret key must be between 8 and 40 characters",
+		},
+		{
+			name: "Invalid secret key - too long",
+			serviceAccount: &miniov1beta1.ServiceAccount{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "test-serviceaccount",
+				},
+				Spec: miniov1beta1.ServiceAccountSpec{
+					ManagedResourceSpec: xpv1.ManagedResourceSpec{
+						ProviderConfigReference: &xpv1.ProviderConfigReference{
+							Name: "test-provider-config",
+						},
+					},
+					ForProvider: miniov1beta1.ServiceAccountParameters{
+						SecretKey: "this-secret-key-is-far-too-long-for-silo-to-accept",
+					},
+				},
+			},
+			expectedError: true,
+			errorContains: "Secret key must be between 8 and 40 characters",
 		},
 		{
 			name: "Invalid JSON policy - should fail",
