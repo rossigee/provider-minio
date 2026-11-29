@@ -27,6 +27,26 @@ const (
 	SecretKeyName = "AWS_SECRET_ACCESS_KEY"
 )
 
+// isServiceAccountNotFound reports whether err means the referenced access key
+// is not an existing service account.
+//
+// Silo RELEASE.2026-11-09T00-00-00Z returns
+// "Access Denied. (Authentication failed, check your access credentials)" from
+// InfoServiceAccount when the key belongs to a regular IAM user: extracting
+// service-account session claims from that identity fails with
+// errAuthentication, which is mapped to ErrAccessDenied. The calling
+// credentials are valid (mcli succeeds with the same ones); the key simply is
+// not a service account, so it must not be classified as a transient error.
+func isServiceAccountNotFound(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "does not exist") ||
+		strings.Contains(msg, "not found") ||
+		strings.Contains(msg, "Authentication failed, check your access credentials")
+}
+
 func (s *serviceAccountClient) Observe(ctx context.Context, mg resource.Managed) (managed.ExternalObservation, error) {
 	log := ctrl.LoggerFrom(ctx)
 
@@ -56,12 +76,12 @@ func (s *serviceAccountClient) Observe(ctx context.Context, mg resource.Managed)
 	// Check if the service account exists in MinIO
 	info, err := s.ma.InfoServiceAccount(ctx, accessKey)
 	if err != nil {
-		// Distinguish not-found from transient errors
-		if strings.Contains(err.Error(), "does not exist") || strings.Contains(err.Error(), "not found") {
+		if isServiceAccountNotFound(err) {
 			log.V(1).Info("service account doesn't exist", "accessKey", accessKey)
 			return managed.ExternalObservation{ResourceExists: false}, nil
 		}
-		// Transient error (auth, network, etc.) - let the reconciler handle it with a requeue
+		// Transient error (network, unrelated admin denial, etc.) - let the
+		// reconciler handle it with a requeue.
 		log.V(1).Info("error checking service account existence", "accessKey", accessKey, "error", err)
 		return managed.ExternalObservation{}, err
 	}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/event"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/meta"
@@ -94,7 +93,9 @@ func (s *serviceAccountClient) Create(ctx context.Context, mg resource.Managed) 
 	// If neither is provided, let MinIO generate both
 	if secretKey == "" && accessKey != "" {
 		var err error
-		secretKey, err = password.Generate(64, 5, 0, false, true)
+		// MinIO/Silo accepts secret keys of 8-40 characters. Generating 64
+		// characters made AddServiceAccount fail validation server-side.
+		secretKey, err = password.Generate(40, 5, 0, false, true)
 		if err != nil {
 			return managed.ExternalCreation{}, err
 		}
@@ -158,11 +159,11 @@ func (s *serviceAccountClient) serviceAccountExists(ctx context.Context, accessK
 	// Try to get info about the service account
 	_, err := s.ma.InfoServiceAccount(ctx, accessKey)
 	if err != nil {
-		// Distinguish not-found from transient errors
-		if strings.Contains(err.Error(), "does not exist") || strings.Contains(err.Error(), "not found") {
+		if isServiceAccountNotFound(err) {
 			return false, nil
 		}
-		// Transient error (auth, network, etc.) - propagate it to trigger a requeue
+		// Transient error (network, unrelated admin denial, etc.) - propagate
+		// it to trigger a requeue.
 		return false, err
 	}
 	return true, nil

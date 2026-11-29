@@ -9,6 +9,21 @@ This file begins at v0.21.4. The published v0.21.3 tag was built from a commit
 predating the v0.21.3 release preparation, so none of that work shipped; everything
 below is therefore released for the first time in v0.21.4.
 
+## [Unreleased]
+
+### Fixed in Unreleased
+
+- ServiceAccount creation and observation no longer fail with Silo's misleading
+  `Access Denied. (Authentication failed, check your access credentials)` when the
+  referenced access key belongs to a regular IAM user. Silo raises
+  `errAuthentication` while extracting service-account claims from that key; it is
+  now classified as "not a service account", so `Observe` reports the resource as
+  absent and `Create` proceeds to `AddServiceAccount`. Genuine admin denials and
+  network errors are still surfaced.
+- ServiceAccount secret keys are now generated at 40 characters, within MinIO/Silo's
+  8-40 character limit, and admission rejects access keys outside 3-20 characters
+  and secret keys outside 8-40 characters before `AddServiceAccount` is called.
+
 ## [v0.21.9] - 2026-11-12
 
 ### Changed in v0.21.9

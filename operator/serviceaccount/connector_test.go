@@ -44,6 +44,7 @@ type fakeSAAdmin struct {
 	deleted  []string
 	attached []string
 	detached []string
+	addReq   madmin.AddServiceAccountReq
 }
 
 func newFakeSAAdmin() *fakeSAAdmin {
@@ -64,6 +65,7 @@ func (f *fakeSAAdmin) AddServiceAccount(_ context.Context, opts madmin.AddServic
 		accessKey = "generated-key"
 	}
 	f.added = append(f.added, accessKey)
+	f.addReq = opts
 	f.accounts[accessKey] = madmin.InfoServiceAccountResp{AccountStatus: "on", ParentUser: opts.TargetUser}
 	return madmin.Credentials{AccessKey: accessKey, SecretKey: opts.SecretKey}, nil
 }
@@ -183,6 +185,32 @@ func TestServiceAccountClientCreate(t *testing.T) {
 		assert.Equal(t, []string{"AKIA"}, ma.added)
 	})
 
+	t.Run("GeneratesSecretKeyWithinSiloLimit", func(t *testing.T) {
+		ma := newFakeSAAdmin()
+		sa := newTestSAClient(t, ma)
+
+		_, err := sa.Create(context.Background(), testSA("AKIA", func(s *miniov1beta1.ServiceAccount) {
+			s.Spec.ForProvider.SecretKey = ""
+		}))
+		require.NoError(t, err)
+		assert.GreaterOrEqual(t, len(ma.addReq.SecretKey), 8)
+		assert.LessOrEqual(t, len(ma.addReq.SecretKey), 40,
+			"Silo rejects service account secret keys longer than 40 characters")
+	})
+
+	t.Run("CreatesWhenAdoptionLookupFindsAnIAMUserKey", func(t *testing.T) {
+		// Silo reports the auth-style error from InfoServiceAccount when the
+		// key belongs to an IAM user. That is not a credential failure and
+		// must not block AddServiceAccount.
+		ma := newFakeSAAdmin()
+		ma.infoErr = fmt.Errorf("Access Denied. (Authentication failed, check your access credentials)")
+		sa := newTestSAClient(t, ma)
+
+		_, err := sa.Create(context.Background(), testSA("AKIA"))
+		require.NoError(t, err)
+		assert.Equal(t, []string{"AKIA"}, ma.added)
+	})
+
 	t.Run("RejectsBothPolicyAndPolicies", func(t *testing.T) {
 		ma := newFakeSAAdmin()
 		sa := newTestSAClient(t, ma)
@@ -228,6 +256,19 @@ func TestServiceAccountClientObserve(t *testing.T) {
 		assert.False(t, got.ResourceExists)
 	})
 
+	t.Run("ReportsMissingWhenKeyIsIAMUser", func(t *testing.T) {
+		// Silo returns this for InfoServiceAccount on a regular IAM user key.
+		// The key is not a service account, so it must be reported as absent
+		// instead of surfacing a misleading authentication failure.
+		ma := newFakeSAAdmin()
+		ma.infoErr = fmt.Errorf("Access Denied. (Authentication failed, check your access credentials)")
+		sa := newTestSAClient(t, ma)
+
+		got, err := sa.Observe(context.Background(), testSA("AKIA"))
+		require.NoError(t, err)
+		assert.False(t, got.ResourceExists)
+	})
+
 	t.Run("PropagatesTransientError", func(t *testing.T) {
 		// A non not-found error must be returned so the reconciler requeues,
 		// rather than being mistaken for "does not exist".
@@ -238,6 +279,18 @@ func TestServiceAccountClientObserve(t *testing.T) {
 		_, err := sa.Observe(context.Background(), testSA("AKIA"))
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "connection refused")
+	})
+
+	t.Run("PropagatesUnrelatedAdminDenial", func(t *testing.T) {
+		// An actual IAM denial from the calling credentials must stay an
+		// error; only Silo's service-account-claim failure means "absent".
+		ma := newFakeSAAdmin()
+		ma.infoErr = fmt.Errorf("Access Denied.")
+		sa := newTestSAClient(t, ma)
+
+		_, err := sa.Observe(context.Background(), testSA("AKIA"))
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "Access Denied.")
 	})
 }
 

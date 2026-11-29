@@ -1,7 +1,7 @@
 package serviceaccount
 
 import (
-	"strings"
+	"errors"
 	"testing"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/meta"
@@ -94,17 +94,17 @@ func TestErrorStringPatterns(t *testing.T) {
 		{"not found - does not exist", "access key does not exist", true, false},
 		{"not found - not found suffix", "key not found", true, false},
 		{"not found - prefix", "does not exist: user not found", true, false},
+		{"not found - Silo IAM user key", "Access Denied. (Authentication failed, check your access credentials)", true, false},
 		{"transient - connection refused", "connection refused", false, true},
 		{"transient - auth error", "authentication failed", false, true},
+		{"transient - admin denial", "Access Denied.", false, true},
 		{"transient - timeout", "context deadline exceeded", false, true},
 		{"transient - network", "network error", false, true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Simulate the logic in observe.go and create.go
-			isNotFound := strings.Contains(tt.errMsg, "does not exist") ||
-				strings.Contains(tt.errMsg, "not found")
+			isNotFound := isServiceAccountNotFound(errors.New(tt.errMsg))
 
 			assert.Equal(t, tt.isNotFound, isNotFound,
 				"error classification should match expected")
