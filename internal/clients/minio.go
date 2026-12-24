@@ -3,6 +3,8 @@ package clients
 import (
 	"context"
 	"encoding/json"
+	"net/url"
+	"strings"
 
 	xpv1 "github.com/crossplane/crossplane/apis/v2/core/v2"
 	"github.com/minio/madmin-go/v3"
@@ -31,7 +33,7 @@ type Config struct {
 
 // GetConfig extracts the MinIO configuration from a ProviderConfig
 func GetConfig(ctx context.Context, c client.Client, pc *v1.ProviderConfig) (*Config, error) {
-	useSSL := pc.Spec.MinioURL != "" && pc.Spec.MinioURL[:8] == "https://"
+	useSSL := strings.HasPrefix(pc.Spec.MinioURL, "https://")
 
 	switch pc.Spec.Credentials.Source {
 	case xpv1.CredentialsSourceSecret:
@@ -110,9 +112,20 @@ func getConfigFromSecret(ctx context.Context, c client.Client, ref *xpv1.SecretR
 	return &cfg, nil
 }
 
+// adminEndpoint returns the host[:port] madmin expects. ProviderConfig.MinioURL
+// is a full URL; passing the scheme through NewWithOptions produces an invalid
+// endpoint.
+func adminEndpoint(endpoint string) string {
+	if u, err := url.Parse(endpoint); err == nil && u.Host != "" {
+		return u.Host
+	}
+	endpoint = strings.TrimPrefix(strings.TrimPrefix(endpoint, "https://"), "http://")
+	return strings.TrimRight(endpoint, "/")
+}
+
 // NewMinIOClient creates a new MinIO admin client
 func NewMinIOClient(cfg Config) (*madmin.AdminClient, error) {
-	client, err := madmin.NewWithOptions(cfg.Endpoint, &madmin.Options{
+	client, err := madmin.NewWithOptions(adminEndpoint(cfg.Endpoint), &madmin.Options{
 		Creds:  credentials.NewStaticV4(cfg.AccessKey, cfg.SecretKey, ""),
 		Secure: cfg.UseSSL,
 	})

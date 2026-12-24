@@ -101,3 +101,24 @@ func TestGetConfigNoSecretRef(t *testing.T) {
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "no secret reference provided")
 }
+
+func TestGetConfigShortURLDoesNotPanic(t *testing.T) {
+	pc := &v1.ProviderConfig{
+		Spec: v1.ProviderConfigSpec{
+			MinioURL: "http://m",
+			Credentials: v1.ProviderCredentials{
+				Source: xpv1.CredentialsSourceSecret,
+			},
+		},
+	}
+	client := fake.NewClientBuilder().Build()
+	_, err := GetConfig(context.Background(), client, pc)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "no secret reference provided")
+}
+
+func TestAdminEndpoint(t *testing.T) {
+	require.Equal(t, "minio.example.com:9000", adminEndpoint("https://minio.example.com:9000"))
+	require.Equal(t, "minio.example.com:9000", adminEndpoint("http://minio.example.com:9000/"))
+	require.Equal(t, "127.0.0.1:9000", adminEndpoint("127.0.0.1:9000"))
+}
