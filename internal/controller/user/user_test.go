@@ -27,6 +27,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestGenerateRandomPassword(t *testing.T) {
+	a, err := generateRandomPassword(32)
+	require.NoError(t, err)
+	b, err := generateRandomPassword(32)
+	require.NoError(t, err)
+	require.NotEmpty(t, a)
+	require.NotEqual(t, a, b)
+	require.NotEqual(t, "MinIOUser2024!", a)
+}
+
 func TestList(t *testing.T) {
 	ctx := context.Background()
 

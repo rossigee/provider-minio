@@ -2,6 +2,8 @@ package user
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"sort"
 	"strings"
 
@@ -32,6 +34,14 @@ const (
 	errGetUser      = "cannot get user"
 	errUserExists   = "user already exists"
 )
+
+func generateRandomPassword(n int) (string, error) {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(b), nil
+}
 
 // Setup adds a controller that reconciles User managed resources.
 func Setup(mgr ctrl.Manager, o controller.Options) error {
@@ -231,12 +241,12 @@ func (c *external) Create(ctx context.Context, mg resource.Managed) (managed.Ext
 
 	userName := cr.GetUserName()
 
-	// Generate a random password for the user
-	// In a real implementation, this should be stored in a secret
-	password := "MinIOUser2024!" // This is a placeholder
+	password, err := generateRandomPassword(32)
+	if err != nil {
+		return managed.ExternalCreation{}, errors.Wrap(err, "cannot generate password")
+	}
 
-	// Create the user
-	err := c.client.AddUser(ctx, userName, password)
+	err = c.client.AddUser(ctx, userName, password)
 	if err != nil {
 		return managed.ExternalCreation{}, errors.Wrap(err, errCreateUser)
 	}

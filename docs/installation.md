@@ -39,11 +39,11 @@ kubectl get pods -n crossplane-system
 
 ## 2. Install Provider
 
-Choose the released version (`VERSION` file is `v0.21.11`):
+Choose the released version (`VERSION` file is `v0.21.12`):
 
 ```bash
 # Using Crossplane CLI (v2)
-kubectl crossplane install provider ghcr.io/rossigee/provider-minio:v0.21.11
+kubectl crossplane install provider ghcr.io/rossigee/provider-minio:v0.21.12
 
 # Or via Provider manifest
 kubectl apply -f - <<EOF
@@ -52,7 +52,7 @@ kind: Provider
 metadata:
   name: provider-minio
 spec:
-  package: ghcr.io/rossigee/provider-minio:v0.21.11
+  package: ghcr.io/rossigee/provider-minio:v0.21.12
 EOF
 ```
 

@@ -9,6 +9,19 @@ This file begins at v0.21.4. The published v0.21.3 tag was built from a commit
 predating the v0.21.3 release preparation, so none of that work shipped; everything
 below is therefore released for the first time in v0.21.4.
 
+## [v0.21.12] - 2026-12-25
+
+### Fixed in v0.21.12
+
+- `GetConfig` no longer panics when `spec.minioURL` is shorter than 8 characters (`https://` prefix check used a fixed slice).
+- Admin client construction strips the URL scheme/path so `madmin.NewWithOptions` receives `host:port`.
+- Inventory/user Create no longer uses the hardcoded password `MinIOUser2024!`; a random password is generated.
+
+### Changed in v0.21.12
+
+- Built with Go 1.27.5 (previously 1.27.4).
+- Go module dependencies refreshed. `crossplane-runtime/v2` remains on the rossigee fork `v2.5.0-dev-5` pin. `k8s.io/{api,apimachinery,client-go}` stay on v0.37.3 because controller-runtime v0.25.3 uses structured-merge-diff/v6 and does not compile against Kubernetes 0.38.
+
 ## [v0.21.11] - 2026-11-29
 
 ### Fixed in v0.21.11
